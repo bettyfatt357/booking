@@ -138,7 +138,7 @@
             padding: 44px 40px;
             background:
                 linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.82)),
-                url('/images/hero.png');
+                url('images/hero.png');
             background-size: cover;
             background-position: center;
         }
@@ -1053,25 +1053,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     </button>
 
-    <div class="chat-panel" id="chatPanel">
-        <div class="chat-head">
-            <img src="/images/logo.png" alt="Support avatar">
-            <div class="info">
-                <b>Live Concierge</b>
-                <small>Online now</small>
-            </div>
-            <button class="close-chat" id="closeChat" aria-label="Close chat">&times;</button>
-        </div>
-        <div class="chat-body" id="chatBody">
-            <div class="msg bot">Hi there! Welcome to Elite Encounters. How can we help you today?</div>
-        </div>
-        <div class="chat-input">
-            <input type="text" id="chatInput" placeholder="Type a message...">
-            <button id="chatSend" aria-label="Send message">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            </button>
-        </div>
-    </div>
 
     <?php include __DIR__ . '/concierge.php'; ?>
     <script>
@@ -1172,47 +1153,18 @@
                 timestamp: new Date().toLocaleString()
             };
 
-            // Build a clean, readable Telegram message
-            const esc = (v) => String(v ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const message =
-                '<b>NEW BOOKING REQUEST</b>\n' +
-                '<b>------------------------</b>\n' +
-                '<b>Name:</b> ' + esc(data.name) + '\n' +
-                '<b>Age:</b> ' + esc(data.age) + '\n' +
-                '<b>Phone:</b> ' + esc(data.phone) + '\n' +
-                '<b>Occupation:</b> ' + esc(data.occupation) + '\n' +
-                '<b>Referral:</b> ' + esc(data.referral) + '\n' +
-                '<b>ID Verified:</b> ' + esc(data.idVerified) + '\n' +
-                '<b>Emergency Contact:</b> ' + esc(data.emergencyContact) + '\n' +
-                '<b>Hygiene:</b> ' + esc(data.hygiene) + '\n' +
-                '<b>Health Concerns:</b> ' + esc(data.healthConcerns) + '\n' +
-                '<b>Unsafe Behavior:</b> ' + esc(data.unsafeBehavior) + '\n' +
-                '<b>Under Influence:</b> ' + esc(data.underInfluence) + '\n' +
-                '<b>Looking For:</b> ' + esc(data.description) + '\n' +
-                '<b>Additional Notes:</b> ' + esc(data.additionalNotes) + '\n' +
-                '<b>------------------------</b>\n' +
-                '<b>Duration:</b> ' + esc(data.duration) + '\n' +
-                '<b>Payment Method:</b> ' + esc(data.paymentMethod) + '\n' +
-                '<b>Amount:</b> ' + esc(data.amount) + '\n' +
-                '<b>Location:</b> ' + esc(data.location) + '\n' +
-                '<b>Signature:</b> ' + esc(data.signature) + '\n' +
-                '<b>Submitted:</b> ' + esc(data.timestamp);
-
-            const TELEGRAM_TOKEN = '8538834949:AAGBzJtwWJU3V-fyoS8KcLqTKiz2l-PvrNk';
-            const TELEGRAM_CHAT_ID = '5449817519';
-
             try {
-                await fetch('https://api.telegram.org/bot' + TELEGRAM_TOKEN + '/sendMessage', {
+                const response = await fetch('api/submit-booking.php', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: TELEGRAM_CHAT_ID,
-                        text: message,
-                        parse_mode: 'HTML'
-                    })
+                    body: new URLSearchParams(formData)
                 });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error('Booking submission failed');
             } catch (error) {
-                console.error('[v0] Telegram send error:', error);
+                console.error('[v0] Booking submission error:', error);
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
+                alert('There was an error sending your request. Please try again.');
+                return;
             }
 
             // Show success message, then redirect after 3 seconds
@@ -1233,83 +1185,10 @@
             }, 1000);
         });
 
-        // Contact form submission
-        const contactForm = document.getElementById('contactForm');
-        contactForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            if (!validateForm(contactForm)) return;
-
-            const fd = new FormData(contactForm);
-            const data = {
-                type: 'Contact Message',
-                name: fd.get('cname'),
-                contact: fd.get('ccontact'),
-                message: fd.get('cmessage'),
-                timestamp: new Date().toLocaleString()
-            };
-
-            try {
-                await fetch('/api/submit-contact', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                }).catch(() => ({ ok: true }));
-
-                contactForm.reset();
-                alert('Thank you! Your message has been sent. We will reply to you shortly.');
-            } catch (error) {
-                console.error('Error sending message:', error);
-                alert('There was an error sending your message. Please try again.');
-            }
-        });
 
         updateProgress();
 
-        // ===== LIVE CHAT =====
-        const chatToggle = document.getElementById('chatToggle');
-        const chatPanel = document.getElementById('chatPanel');
-        const closeChat = document.getElementById('closeChat');
-        const chatBody = document.getElementById('chatBody');
-        const chatInput = document.getElementById('chatInput');
-        const chatSend = document.getElementById('chatSend');
-
-        chatToggle.addEventListener('click', (event) => {
-            event.preventDefault();
-            if (typeof openLiveConcierge === 'function') openLiveConcierge();
-        });
-        closeChat.addEventListener('click', () => chatPanel.classList.remove('show'));
-
-        function addMessage(text, who) {
-            const msg = document.createElement('div');
-            msg.className = 'msg ' + who;
-            msg.textContent = text;
-            chatBody.appendChild(msg);
-            chatBody.scrollTop = chatBody.scrollHeight;
-        }
-
-        async function sendChat() {
-            const text = chatInput.value.trim();
-            if (!text) return;
-            addMessage(text, 'user');
-            chatInput.value = '';
-
-            // forward chat message to backend (Telegram/email)
-            fetch('/api/live-chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type: 'Live Chat', message: text, timestamp: new Date().toLocaleString() })
-            }).catch(() => {});
-
-            // auto reply
-            setTimeout(() => {
-                addMessage('Thanks for your message! A concierge will be with you in a moment. You can also reach us instantly on WhatsApp at +1 608 895 1299.', 'bot');
-            }, 800);
-        }
-
-        chatSend.addEventListener('click', sendChat);
-        chatInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
-        });
+        // The gold launcher is wired to the official Tawk API in concierge.php.
     </script>
 </body>
 </html>

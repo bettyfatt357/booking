@@ -26,14 +26,11 @@ function openLiveConcierge(){
   else alert('Live Concierge is being configured. Please use the contact options below.');
 }
 </script>
-<style>
-.tawk-bubble-container,.tawk-min-container,.tawk-button{display:none!important}
-</style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
   document.querySelectorAll('[data-concierge]').forEach(function(el){el.addEventListener('click',function(e){e.preventDefault();openLiveConcierge();});});
 });
 </script>
-<!-- Configure $tawkPropertyId and $tawkWidgetId above with values from Tawk.to. -->
+<!-- Configure $tawkPropertyId and $tawkWidgetId above with values from Tawk.to. The default Tawk launcher remains enabled because hiding provider internals is not stable or officially supported. -->
 <?php
 ?>
